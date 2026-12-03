@@ -1,1 +1,18 @@
 vis_output/
+# Downloaded datasets
+dataset/
+
+# Model checkpoints and downloaded weights
+runs/
+checkpoints/
+
+# Python generated files
+__pycache__/
+*.py[cod]
+
+# Local virtual environments
+.venv/
+venv/
+
+# MMR dataset annotations
+MMR dataset/
