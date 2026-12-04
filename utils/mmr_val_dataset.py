@@ -1,5 +1,3 @@
-
-        
 import glob
 import json
 import os
@@ -30,7 +28,7 @@ from .utils import (
 from transformers.image_utils import make_list_of_images, to_numpy_array, infer_channel_dimension_format
 from transformers.image_transforms import convert_to_rgb, to_channel_dimension_format
 from transformers.image_processing_utils import get_size_dict
-class MultiReasonSegValDataset(torch.utils.data.Dataset):
+class MMRValDataset(torch.utils.data.Dataset):
     pixel_mean = torch.Tensor([123.675, 116.28, 103.53]).view(-1, 1, 1)
     pixel_std = torch.Tensor([58.395, 57.12, 57.375]).view(-1, 1, 1)
     img_size = 1024
@@ -62,24 +60,16 @@ class MultiReasonSegValDataset(torch.utils.data.Dataset):
         self.long_question_list = LONG_QUESTION_LIST
         self.answer_list = ANSWER_LIST 
         
-        reason_seg_data, split = val_dataset.split("|")
-        assert split == 'val'
-        print(base_image_dir)
+        dataset_name, split = val_dataset.split("|")
+        assert dataset_name == 'MMR' and split == 'val'
 
-        json_file_name = "./dataset/muse_val.json"
+        json_file_name = "./MMR dataset/MMR_val.json"
         with open(json_file_name, 'r') as f:
             reason_file = json.load(f)
-        images = []
-        anns = []
-        questions = []
-        answers = []
-        
        
         self.reason_seg_data = reason_file
 
-
-        print("number of reason_seg samples: ", len(images))
-
+        print("number of MMR validation samples: ", len(self.reason_seg_data))
        
     def __len__(self):
         return len(self.reason_seg_data)
@@ -99,19 +89,14 @@ class MultiReasonSegValDataset(torch.utils.data.Dataset):
     def __getitem__(self, idx):
         # import pdb;pdb.set_trace()
         image_info = self.reason_seg_data[idx]
-        if 'file_name' in image_info:
-            image_root = os.path.join(self.base_image_dir, "refer_seg/images/mscoco/images/train2014")
-            image_path = os.path.join(image_root, image_info['file_name'])
-        else:
-            if 'train2017' in image_info['coco_url']:
-                image_root = os.path.join(self.base_image_dir, "refer_seg/images/mscoco/images/train2017")
-                image_path = os.path.join(image_root, image_info['coco_url'].split('/')[-1])
-            else:
-                image_root = os.path.join(self.base_image_dir, "refer_seg/images/mscoco/images/val2017")
-                image_path = os.path.join(image_root, image_info['coco_url'].split('/')[-1])
+        image_path = os.path.join(
+            self.base_image_dir,
+            "refer_seg/images/mscoco/images",
+            image_info['file_name']
+        )
 
         # print(image_path)
-        segs = image_info['ann_list']
+        segs = image_info['annotations']
         question = image_info['questions']
         gt_answer = image_info['answers']
         gt_target_count = []
@@ -150,6 +135,10 @@ class MultiReasonSegValDataset(torch.utils.data.Dataset):
 
   
         img = cv2.imread(image_path)
+        
+        if img is None:
+            raise FileNotFoundError(f"Could not load image: {image_path}")
+        
         images = cv2.cvtColor(img, cv2.COLOR_BGR2RGB)
         ori_size = images.shape[:2]
         # preprocess images for clip
@@ -170,13 +159,20 @@ class MultiReasonSegValDataset(torch.utils.data.Dataset):
         resize = images.shape[:2]
         masks = []
         if len(segs) == 0:
-            return self[0]
+            raise ValueError(f"No annotations found for image: {image_path}")
         for answer_list in gt_answer:
             gt_target_count.append(len(answer_list))
-            gt_category_name.append(['(' + ann['rephrased_name'] + ' ' + str([ann['bbox'][0], ann['bbox'][1], ann['bbox'][0]+ann['bbox'][2], ann['bbox'][1]+ann['bbox'][3]]) + ')' for ann in answer_list])
+            gt_category_name.append([
+                '(' + ann['category_name'] + ' ' + str([
+                    ann['bbox'][0],
+                    ann['bbox'][1],
+                    ann['bbox'][0] + ann['bbox'][2],
+                    ann['bbox'][1] + ann['bbox'][3]
+                ]) + ')'
+                for ann in answer_list
+            ])
             for answer in answer_list:
-                rle = mask.frPyObjects(answer["segmentation"], image_info["height"], image_info["width"])
-                m = mask.decode(rle)
+                m = mask.decode(answer["segmentation"])
                 if len(m.shape) > 2:
                     # assert m.shape[-1] == 1, m.shape
                     m = np.sum(m, axis=2)  # so
@@ -222,8 +218,12 @@ class MultiReasonSegValDataset(torch.utils.data.Dataset):
 
         image_name = image_path.split("/")[-1]
       
-        masks = np.stack(sampled_masks, axis=0)
-        masks = torch.from_numpy(masks)
+        if len(sampled_masks) > 0:
+            masks = np.stack(sampled_masks, axis=0)
+            masks = torch.from_numpy(masks)
+        else:
+            masks = torch.zeros(0, images.shape[0], images.shape[1], dtype=torch.uint8)
+
         label = torch.ones(masks.shape[1], masks.shape[2]) * self.ignore_label
 
         if self.masks_process_with_clip:
@@ -312,7 +312,12 @@ if __name__ == "__main__":
     tokenizer.pad_token = tokenizer.unk_token
     num_added_tokens = tokenizer.add_tokens("[SEG]")
     ret_token_idx = tokenizer("[SEG]", add_special_tokens=False).input_ids
-    dataset = MultiReasonSegValDataset('/opt/tiger/PointVIS/LISA/dataset', tokenizer, 'openai/clip-vit-large-patch14', val_dataset='MultiReasonseg|val')
+    dataset = MMRValDataset(
+        './dataset',
+        tokenizer,
+        'openai/clip-vit-large-patch14',
+        val_dataset='MMR|val'
+    )
     for i in range(len(dataset)):
         # import pdb;pdb.set_trace()
         data = dataset[i]
