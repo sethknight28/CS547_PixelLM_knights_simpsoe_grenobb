@@ -1,4 +1,6 @@
+# Visualization output
 vis_output/
+
 # Downloaded datasets
 dataset/
 
@@ -9,6 +11,7 @@ checkpoints/
 # Python generated files
 __pycache__/
 *.py[cod]
+*$py.class
 
 # Local virtual environments
 .venv/
