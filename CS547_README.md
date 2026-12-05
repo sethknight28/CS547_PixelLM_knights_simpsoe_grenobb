@@ -51,6 +51,27 @@ Verify CUDA availability:
 
 python -c "import torch; print('PyTorch:', torch.__version__); print('CUDA available:', torch.cuda.is_available()); print('GPU:', torch.cuda.get_device_name(0) if torch.cuda.is_available() else 'Not detected')"
 
+### Windows-specific dependency adjustments
+When installing the dependencies on Windows, some packages may be missing or have compatibility issues.
+
+The following additional packages were installed successfully during Windows testing:
+
+pip install accelerate==0.21.0
+
+pip install scipy
+
+pip install scikit-image
+
+The Accelerate version is pinned because the newer installed version caused an import error involving huggingface_hub and PEFT.
+
+The scikit-image installation may upgrade Pillow to a version incompatible with Gradio 3.39.0. Check the installed dependencies using:
+
+pip check
+
+If Pillow compatibility becomes an issue, install a compatible version:
+
+pip install pillow==9.4.0
+
 ## 3. Obtain the Pretrained PixelLM-7B Checkpoint
 
 Download the official pretrained PixelLM-7B checkpoint from Hugging Face:
@@ -121,13 +142,30 @@ First, make sure the validation annotation file is located at:
 
 MMR dataset/MMR_val.json
 
+### Download the MMR validation images
+The MMR JSON annotations reference images from the COCO dataset. Instead of downloading the entire COCO image collection, this project includes download_mmr_images.py, which automatically downloads only the images referenced in the MMR validation annotations.
+
+First, make sure the validation annotation file is located at:
+
+MMR dataset/MMR_val.json
+
+### Linux instructions
 Install wget if it is not already installed:
 
 sudo apt install wget
 
 From the root of the PixelLM repository, run:
 
-python download_mmr_images.py
+python download_mmr_images_linux.py
+
+### Windows instructions
+Windows does not include the Linux wget utility by default. The original download script uses subprocess to execute wget, so it will fail if wget is not installed.
+
+Instead of installing wget, use Python's built-in functionality to download the images.
+
+From the root of the PixelLM repository, run:
+
+python download_mmr_images_windows.py
 
 The script:
 
