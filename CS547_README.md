@@ -41,6 +41,9 @@ Install the project dependencies:
 
 pip install -r requirements.txt
 
+pip install -U openmim
+mim install mmcv
+
 The requirements file specifies MMCV 2.0.0 using the CUDA 11.7 / PyTorch 2.0 wheel index.
 
 If MMCV installation fails, consult the official OpenMMLab installation instructions:
@@ -202,12 +205,12 @@ From the repository root, activate the environment and run:
 
 conda activate pixellm
 
-python eval_mmr.py \
+python eval_mmr_windows.py \
     --version ./runs/PixelLM-7B/hf_model \
     --dataset_dir ./dataset \
     --output_dir ./mmr_eval_results \
-    --precision bf16 \
-    --workers 4
+    --precision fp16 \
+    --workers 0
 
 The script:
 

@@ -19,3 +19,5 @@ venv/
 
 # MMR dataset annotations
 MMR dataset/
+model/llava/__pycache__/__init__.cpython-310.pyc
+model/__pycache__/PixelLM.cpython-310.pyc
