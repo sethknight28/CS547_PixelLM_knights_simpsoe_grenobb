@@ -12,7 +12,7 @@ No MMR training is performed for this experiment.
 
 ## 1. Hardware Requirements
 
-Run the evaluation on a Linux machine with:
+Run the evaluation on a Windows machine with:
 - A compatible NVIDIA GPU with sufficient VRAM for PixelLM-7B.
 - CUDA-compatible PyTorch.
 - Enough system RAM and disk space for the model checkpoint and dataset.
@@ -36,8 +36,33 @@ Install build tools:
 
 pip install "setuptools<70.0.0" wheel
 pip install -U openmim
+mim install mmcv==2.0.0
 
 Install the project dependencies:
+
+When installing the dependencies on Windows, some packages may be missing or have compatibility issues.
+
+### Windows-specific dependency adjustments
+
+The following additional packages were installed successfully during Windows testing:
+
+pip install accelerate==0.21.0
+
+pip install scipy
+
+python -m pip install --force-reinstall --no-cache-dir --no-deps scipy==1.10.1
+
+pip install scikit-image
+
+The Accelerate version is pinned because the newer installed version caused an import error involving huggingface_hub and PEFT.
+
+The scikit-image installation may upgrade Pillow to a version incompatible with Gradio 3.39.0. Check the installed dependencies using:
+
+pip check
+
+If Pillow compatibility becomes an issue, install a compatible version:
+
+pip install pillow==10.1.0
 
 pip install -r requirements.txt
 
@@ -53,27 +78,6 @@ https://mmcv.readthedocs.io/en/latest/get_started/installation.html
 Verify CUDA availability:
 
 python -c "import torch; print('PyTorch:', torch.__version__); print('CUDA available:', torch.cuda.is_available()); print('GPU:', torch.cuda.get_device_name(0) if torch.cuda.is_available() else 'Not detected')"
-
-### Windows-specific dependency adjustments
-When installing the dependencies on Windows, some packages may be missing or have compatibility issues.
-
-The following additional packages were installed successfully during Windows testing:
-
-pip install accelerate==0.21.0
-
-pip install scipy
-
-pip install scikit-image
-
-The Accelerate version is pinned because the newer installed version caused an import error involving huggingface_hub and PEFT.
-
-The scikit-image installation may upgrade Pillow to a version incompatible with Gradio 3.39.0. Check the installed dependencies using:
-
-pip check
-
-If Pillow compatibility becomes an issue, install a compatible version:
-
-pip install pillow==9.4.0
 
 ## 3. Obtain the Pretrained PixelLM-7B Checkpoint
 
@@ -152,20 +156,6 @@ First, make sure the validation annotation file is located at:
 
 MMR dataset/MMR_val.json
 
-### Linux instructions
-Install wget if it is not already installed:
-
-sudo apt install wget
-
-From the root of the PixelLM repository, run:
-
-python download_mmr_images_linux.py
-
-### Windows instructions
-Windows does not include the Linux wget utility by default. The original download script uses subprocess to execute wget, so it will fail if wget is not installed.
-
-Instead of installing wget, use Python's built-in functionality to download the images.
-
 From the root of the PixelLM repository, run:
 
 python download_mmr_images_windows.py
@@ -205,11 +195,11 @@ From the repository root, activate the environment and run:
 
 conda activate pixellm
 
-python eval_mmr_windows.py \
-    --version ./runs/PixelLM-7B/hf_model \
-    --dataset_dir ./dataset \
-    --output_dir ./mmr_eval_results \
-    --precision fp16 \
+python eval_mmr_windows.py 
+    --version ./runs/PixelLM-7B/hf_model 
+    --dataset_dir ./dataset 
+    --output_dir ./mmr_eval_results 
+    --precision fp16 
     --workers 0
 
 The script:
