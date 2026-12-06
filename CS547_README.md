@@ -50,8 +50,6 @@ pip install accelerate==0.21.0
 
 pip install scipy
 
-python -m pip install --force-reinstall --no-cache-dir --no-deps scipy==1.10.1
-
 pip install scikit-image
 
 The Accelerate version is pinned because the newer installed version caused an import error involving huggingface_hub and PEFT.
@@ -63,6 +61,10 @@ pip check
 If Pillow compatibility becomes an issue, install a compatible version:
 
 pip install pillow==10.1.0
+
+conda install -c conda-forge pycocotools=2.0.6
+
+python -m pip install --force-reinstall --no-cache-dir --no-deps scipy==1.10.1
 
 pip install -r requirements.txt
 
@@ -139,14 +141,6 @@ MMR dataset/
 └── MMR_test_part_only.json
 
 ### Download the MMR validation images
-
-The MMR JSON annotations reference images from the COCO dataset. Instead of downloading the entire COCO image collection, this project includes `download_mmr_images.py`, which automatically downloads only the images referenced in the MMR validation annotations.
-
-First, make sure the validation annotation file is located at:
-
-MMR dataset/MMR_val.json
-
-### Download the MMR validation images
 The MMR JSON annotations reference images from the COCO dataset. Instead of downloading the entire COCO image collection, this project includes download_mmr_images.py, which automatically downloads only the images referenced in the MMR validation annotations.
 
 First, make sure the validation annotation file is located at:
@@ -198,6 +192,9 @@ python eval_mmr_windows.py
     --output_dir ./mmr_eval_results 
     --precision fp16 
     --workers 0
+
+**Note:** One line command version
+python eval_mmr_windows.py --version ./runs/PixelLM-7B/hf_model --dataset_dir ./dataset --output_dir ./mmr_eval_results --precision fp16 --workers 0
 
 The script:
 
