@@ -1,1 +1,23 @@
+# Visualization output
 vis_output/
+
+# Downloaded datasets
+dataset/
+
+# Model checkpoints and downloaded weights
+runs/
+checkpoints/
+
+# Python generated files
+**/__pycache__/
+*.py[cod]
+*$py.class
+
+# Local virtual environments
+.venv/
+venv/
+
+# MMR dataset annotations
+MMR dataset/
+model/llava/__pycache__/__init__.cpython-310.pyc
+model/__pycache__/PixelLM.cpython-310.pyc

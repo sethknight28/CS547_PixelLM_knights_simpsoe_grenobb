@@ -24,6 +24,7 @@ from utils.utils import (DEFAULT_IM_END_TOKEN, DEFAULT_IM_START_TOKEN,
                          DEFAULT_IMAGE_PATCH_TOKEN)
 from utils.matcher import match_pred
 from utils.multi_reason_seg_val_dataset import MultiReasonSegValDataset
+from utils.mmr_val_dataset import MMRValDataset
 
 import requests
 import json
@@ -337,7 +338,9 @@ def main(args):
     if args.no_eval == False:
         token_num = args.seg_token_num*args.image_feature_scale_num 
         if len(args.val_dataset.split('||')) == 1:
-            if args.val_dataset.split('|')[0] == 'MultiReasonSeg':
+            if args.val_dataset.split('|')[0] == 'MMR':
+                ValDataset_type = MMRValDataset
+            elif args.val_dataset.split('|')[0] == 'MultiReasonSeg':
                 ValDataset_type = MultiReasonSegValDataset
             else:   
                 ValDataset_type = ValDataset
@@ -362,7 +365,9 @@ def main(args):
             val_dataset_names = args.val_dataset.split('||')
             val_dataset = []
             for val_dataset_name in val_dataset_names:
-                if val_dataset_name.split('|')[0] == 'MultiReasonSeg':
+                if val_dataset_name.split('|')[0] == 'MMR':
+                    ValDataset_type = MMRValDataset
+                elif val_dataset_name.split('|')[0] == 'MultiReasonSeg':
                     ValDataset_type = MultiReasonSegValDataset
                 else:   
                     ValDataset_type = ValDataset
@@ -504,7 +509,7 @@ def main(args):
     best_score, cur_ciou = 0.0, 0.0
 
     if args.eval_only:
-        if args.val_dataset.split('|')[0] == 'MultiReasonSeg':
+        if args.val_dataset.split('|')[0] in ['MultiReasonSeg', 'MMR']:
             ar_validate(val_loader, model_engine, 0, writer, args, logger, val_dataset_names, tokenizer, args.seg_token_num, args.image_feature_scale_num)
         else:
             giou, ciou = validate(val_loader, model_engine, 0, writer, args, logger, val_dataset_names)
@@ -523,7 +528,18 @@ def main(args):
         )
 
         if args.no_eval == False:
-            giou, ciou = validate(val_loader, model_engine, epoch, writer, args, logger, val_dataset_names)
+            if args.val_dataset.split('|')[0] in ['MultiReasonSeg', 'MMR']:
+                giou, ciou = ar_validate(
+                    val_loader, model_engine, epoch, writer, args, logger,
+                    val_dataset_names, tokenizer, args.seg_token_num,
+                    args.image_feature_scale_num
+                )
+            else:
+                giou, ciou = validate(
+                    val_loader, model_engine, epoch, writer, args, logger,
+                    val_dataset_names
+                )
+
             is_best = giou > best_score
             best_score = max(giou, best_score)
             cur_ciou = ciou if is_best else cur_ciou
@@ -891,7 +907,7 @@ def ar_validate(val_loader, model_engine, epoch, writer, args, logger, val_datas
             print("{}, epoch: {}, giou: {:.4f}, ciou: {:.4f}".format(dataset_name, epoch, giou, ciou))
             logger.info("{}, epoch: {}, giou: {:.4f}, ciou: {:.4f}".format(dataset_name, epoch, giou, ciou))
 
-
+    return giou, ciou
 
 def validate(val_loader, model_engine, epoch, writer, args, logger, val_dataset_names):
     
