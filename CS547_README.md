@@ -19,24 +19,23 @@ Run the evaluation on a Windows machine with:
 
 The PixelLM-7B checkpoint contains approximately 13.76 GB of model weight shards. Actual GPU memory requirements are higher than the checkpoint size.
 
-The evaluation script requires CUDA and will stop if CUDA is unavailable. A CPU-only installation is not supported.
+The evaluation script requires CUDA and will stop if CUDA is unavailable. 
 
 ## 2. Create the Environment
 
 Use Python 3.10:
 
-conda create -n pixellm python=3.10 -y
-conda activate pixellm
+`conda create -n pixellm python=3.10 -y`
+`conda activate pixellm`
 
 Install PyTorch 2.0.1 with CUDA 11.7 and matching torchvision:
 
-pip install torch==2.0.1 torchvision==0.15.2 --index-url https://download.pytorch.org/whl/cu117
+`pip install torch==2.0.1 torchvision==0.15.2 --index-url https://download.pytorch.org/whl/cu117`
 
 Install build tools:
 
-pip install "setuptools<70.0.0" wheel
-pip install -U openmim
-mim install mmcv==2.0.0
+`pip install "setuptools<70.0.0" wheel`
+`pip install -U openmim`
 
 Install the project dependencies:
 
@@ -46,37 +45,39 @@ When installing the dependencies on Windows, some packages may be missing or hav
 
 The following additional packages were installed successfully during Windows testing:
 
-pip install accelerate==0.21.0
+`pip install accelerate==0.21.0`
 
-pip install scipy
+`pip install scipy`
 
-pip install scikit-image
+`pip install scikit-image`
 
 The Accelerate version is pinned because the newer installed version caused an import error involving huggingface_hub and PEFT.
 
-The scikit-image installation may upgrade Pillow to a version incompatible with Gradio 3.39.0. Check the installed dependencies using:
+The scikit-image installation may upgrade Pillow to an incompatible version. Check the installed dependencies using:
 
 pip check
 
-If Pillow compatibility becomes an issue, install a compatible version:
+Make sure to follow this order otherwise the dependices get upgraded/downgraded causing incompatable errors
 
-pip install pillow==10.1.0
+`pip install -r requirements.txt`
 
-conda install -c conda-forge pycocotools=2.0.6
+`mim install mmcv==2.0.0`
 
-python -m pip install --force-reinstall --no-cache-dir --no-deps scipy==1.10.1
+`conda install -c conda-forge pycocotools=2.0.6`
 
-pip install -r requirements.txt
+`pip install -r requirements.txt`
+
+`pip install pillow==10.1.0`
+
+`python -m pip install --force-reinstall --no-cache-dir --no-deps scipy==1.11.4`
+
+`pip install transformers==4.31.0`
+
+`pip install bitsandbytes==0.43.2`
 
 The requirements file specifies MMCV 2.0.0 using the CUDA 11.7 / PyTorch 2.0 wheel index.
 
 If MMCV installation fails, consult the official OpenMMLab installation instructions:
-
-https://mmcv.readthedocs.io/en/latest/get_started/installation.html
-
-Verify CUDA availability:
-
-python -c "import torch; print('PyTorch:', torch.__version__); print('CUDA available:', torch.cuda.is_available()); print('GPU:', torch.cuda.get_device_name(0) if torch.cuda.is_available() else 'Not detected')"
 
 ## 3. Obtain the Pretrained PixelLM-7B Checkpoint
 
@@ -149,7 +150,7 @@ MMR dataset/MMR_val.json
 
 From the root of the PixelLM repository, run:
 
-python download_mmr_images_windows.py
+`python download_mmr_images_windows.py`
 
 The script:
 
@@ -162,6 +163,8 @@ The script:
 The images are automatically saved in:
 
 dataset/refer_seg/images/mscoco/images/train2017/
+
+The total validation images that will be downloaded is `2404`.
 
 The resulting directory structure should look like:
 
@@ -186,15 +189,20 @@ From the repository root, activate the environment and run:
 
 conda activate pixellm
 
-python eval_mmr_windows.py 
+python eval_mmr.py 
     --version ./runs/PixelLM-7B/hf_model 
     --dataset_dir ./dataset 
     --output_dir ./mmr_eval_results 
     --precision fp16 
     --workers 0
+    --max_examples 100
+    --load_in_4bit
 
 **Note:** One line command version
-python eval_mmr_windows.py --version ./runs/PixelLM-7B/hf_model --dataset_dir ./dataset --output_dir ./mmr_eval_results --precision fp16 --workers 0
+python eval_mmr.py --version ./runs/PixelLM-7B/hf_model --dataset_dir ./dataset --output_dir ./mmr_eval_results --precision fp16 --workers 0 --max_examples 100 --load_in_4bit
+
+To add more or less of validation images for the evaluation, change the number in --max_examples to your preferred number e.g. --max_examples 100 runs 100 images. 
+
 
 The script:
 
