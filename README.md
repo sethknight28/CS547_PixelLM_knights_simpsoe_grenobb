@@ -1,5 +1,5 @@
 # CS547 Project: PixelLM Evaluation on MMR
-# This is a fork created for the CS547 class project
+# This is a fork created for a CS 547 class project at SUNY Polytechnic
 # Brendan Grenoble, Edward Simpson, Seth Knight
 
 ### Objective
