@@ -12,6 +12,7 @@ from .llava.model.language_model.llava_llama import (LlavaLlamaForCausalLM,
                                                      LlavaLlamaModel)
 from .segment_anything import build_sam_vit_h
 from .segment_anything.modeling import MaskDecoder, PromptEncoder, TwoWayTransformer, LayerNorm2d, MaskDecoderMultiScale
+from .codebook_fusion import CodebookAttentionFusion
 from utils.matcher import match_pred
 from typing import Any, Dict, List, Tuple
 
@@ -322,6 +323,23 @@ class PixelLMForCausalLM(LlavaLlamaForCausalLM):
             return super().forward(**kwargs)
         return self.model_forward(**kwargs)
 
+    def fuse_codebook_tokens(self, batch_pred_embeddings):
+        """
+        Merge the K codebook [SEG] tokens of each scale into one prompt: (N, scales, K, dim) -> (N, scales, dim).
+        If the model has a token_fusion module (idea 4, see model/codebook_fusion.py) each target gets its own
+        attention weights; otherwise this is PixelLM's original fixed weighted sum.
+        """
+        token_fusion = getattr(self.get_model(), "token_fusion", None)
+        if token_fusion is not None:
+            return token_fusion(batch_pred_embeddings)
+        seg_token_num = batch_pred_embeddings.shape[2]
+        if seg_token_num == 1:
+            return batch_pred_embeddings[:, :, 0]
+        fused = batch_pred_embeddings[:, :, 0] * 0
+        for i in range(seg_token_num):
+            fused = fused + self.multiseg_scalar[i] * batch_pred_embeddings[:, :, i]
+        return fused
+
     def model_forward(
         self,
         images: torch.FloatTensor,
@@ -449,16 +467,10 @@ class PixelLMForCausalLM(LlavaLlamaForCausalLM):
         for i in range(len(seg_token_offset) - 1):
             start_i, end_i = seg_token_offset[i], seg_token_offset[i + 1]
             batch_pred_embeddings = pred_embeddings[start_i:end_i]
-            batch_seg_token_counts.append(seg_token_counts[offset[i]:offset[i+1]] // seg_token_num*feat_scale_num)
+            batch_seg_token_counts.append(seg_token_counts[offset[i]:offset[i+1]] // (seg_token_num*feat_scale_num))  # was `// seg_token_num*feat_scale_num` (4x too many targets)
             assert len(batch_pred_embeddings) % seg_token_num == 0
             batch_pred_embeddings = batch_pred_embeddings.view(len(batch_pred_embeddings) // (seg_token_num*feat_scale_num), feat_scale_num, seg_token_num, batch_pred_embeddings.shape[-1]) #N, scale_num, seg_num, dim
-            if seg_token_num > 1:
-                fused_batch_pred_embeddings = batch_pred_embeddings[:, :, 0] * 0 #N, scale_num, dim
-                for i in range(seg_token_num):
-                    fused_batch_pred_embeddings = fused_batch_pred_embeddings + self.multiseg_scalar[i] * batch_pred_embeddings[:, :, i]
-                batch_pred_embeddings = fused_batch_pred_embeddings
-            else:
-                batch_pred_embeddings = batch_pred_embeddings[:, :, 0]
+            batch_pred_embeddings = self.fuse_codebook_tokens(batch_pred_embeddings)  # N, scale_num, dim
             
             pred_embeddings_.append(batch_pred_embeddings)
        
@@ -711,13 +723,7 @@ class PixelLMForCausalLM(LlavaLlamaForCausalLM):
                     # if seg_token_num*feat_scale_num > 1:
                     assert len(batch_pred_embeddings) % (seg_token_num*feat_scale_num) == 0
                     batch_pred_embeddings = batch_pred_embeddings.view(len(batch_pred_embeddings) // (seg_token_num*feat_scale_num), feat_scale_num, seg_token_num, batch_pred_embeddings.shape[-1]) #N, scale_num, seg_num, dim
-                    if seg_token_num > 1:
-                        fused_batch_pred_embeddings = batch_pred_embeddings[:, :, 0] * 0 #N, scale_num, dim
-                        for i in range(seg_token_num):
-                            fused_batch_pred_embeddings = fused_batch_pred_embeddings + self.multiseg_scalar[i] * batch_pred_embeddings[:, :, i]
-                        batch_pred_embeddings = fused_batch_pred_embeddings
-                    else:
-                        batch_pred_embeddings = batch_pred_embeddings[:, :, 0]
+                    batch_pred_embeddings = self.fuse_codebook_tokens(batch_pred_embeddings)  # N, scale_num, dim
                     pred_embeddings_.append(batch_pred_embeddings)
                 batch_seg_token_counts.append(len(batch_pred_embeddings))
                 pred_embeddings = pred_embeddings_  #number of image[seg token num in each image, ]
